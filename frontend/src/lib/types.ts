@@ -1,0 +1,133 @@
+export interface Person {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  dateOfBirth: string;
+}
+
+export interface Student extends Person {
+  rollNumber: string;
+  department: string;
+  semester: number;
+  cgpa: number;
+  enrolledCourses: string[];
+}
+
+export interface Faculty extends Person {
+  employeeId: string;
+  department: string;
+  designation: string;
+  salary: number;
+  coursesTaught: string[];
+}
+
+export interface Course {
+  courseCode: string;
+  title: string;
+  credits: number;
+  department: string;
+  instructorId: string;
+  maxCapacity: number;
+  enrolledStudents: string[];
+}
+
+export enum EnrollmentStatus { Active, Dropped, Completed }
+
+export interface Enrollment {
+  enrollmentId: string;
+  studentId: string;
+  courseCode: string;
+  enrollmentDate: string;
+  grade: string;
+  status: EnrollmentStatus;
+}
+
+export interface Department {
+  name: string;
+  hodId: string;
+  courses: string[];
+  facultyIds: string[];
+  studentIds: string[];
+}
+
+export interface GradeComponent {
+  name: string;
+  maxScore: number;
+  weight: number;
+  scoreEarned: number;
+  isEntered: boolean;
+}
+
+export interface FinalGrade {
+  letterGrade: string;
+  gpaPoints: number;
+  percentage: number;
+}
+
+export interface GradeBook {
+  enrollmentId: string;
+  components: GradeComponent[];
+  finalized: boolean;
+  finalGrade: FinalGrade | null;
+}
+
+export enum AttendanceStatus { Present, Absent, Late, Excused }
+
+export interface AttendanceRecord {
+  date: string;
+  status: AttendanceStatus;
+  notes: string;
+}
+
+export interface Attendance {
+  enrollmentId: string;
+  records: AttendanceRecord[];
+}
+
+export interface FeePayment {
+  date: string;
+  amount: number;
+  method: string;
+  receiptNo: string;
+  notes: string;
+}
+
+export interface FeeStructure {
+  tuitionFee: number;
+  labFee: number;
+  libraryFee: number;
+  sportsFee: number;
+  otherFees: number;
+}
+
+export interface Fees {
+  studentId: string;
+  structure: FeeStructure;
+  payments: FeePayment[];
+  dueDate: string;
+}
+
+export type UserRole = "Admin" | "Faculty" | "Student";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  passwordHash: string;
+  linkedId?: string;
+}
+
+// Dashboard
+export interface DashboardStats {
+  totalStudents: number;
+  totalFaculty: number;
+  totalCourses: number;
+  totalEnrollments: number;
+  totalDepartments: number;
+  lowAttendance: number;
+  outstandingFees: number;
+  pendingGrades: number;
+}

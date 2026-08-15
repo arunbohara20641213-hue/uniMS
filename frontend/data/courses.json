@@ -1,0 +1,11 @@
+[
+  {
+    "courseCode": "011",
+    "title": "Digital Logic",
+    "credits": 4,
+    "department": "Csit",
+    "maxCapacity": 45,
+    "instructorId": "",
+    "enrolledStudents": []
+  }
+]

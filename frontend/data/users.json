@@ -1,0 +1,34 @@
+[
+  {
+    "id": "admin-001",
+    "name": "Admin",
+    "email": "admin",
+    "role": "Admin",
+    "passwordHash": "e7712373185e56c295e10b06dc31950fa2c6cee3128f46cad77bdac597ef2240d7bae46aaec4cdf3d4db11bd071828d2c8590107a108cd4905e35c7108165b87",
+    "linkedId": ""
+  },
+  {
+    "id": "fac-001",
+    "name": "Dr. Smith",
+    "email": "faculty1",
+    "role": "Faculty",
+    "passwordHash": "334708233f0d140a81760b0d3bd39a03fe2d2b5c2c0fbe6b6dea4a755b0e130e6bd0d4d493c8d8763ef22138d283de37b164c5096e7d1cb66f583ec3c4a7cea1",
+    "linkedId": "FAC001"
+  },
+  {
+    "id": "stu-001",
+    "name": "Alice Johnson",
+    "email": "student1",
+    "role": "Student",
+    "passwordHash": "4bf046b6ca640888f8abb0faf933499e3a47c82cc4c3580a39786c770d1a7f2cf43ce0b850754c1c128bcd5e1fa9b885318fb52ea3ba574a376349faba87963f",
+    "linkedId": "S001"
+  },
+  {
+    "id": "stu-002",
+    "name": "Bob Williams",
+    "email": "student2",
+    "role": "Student",
+    "passwordHash": "4bf046b6ca640888f8abb0faf933499e3a47c82cc4c3580a39786c770d1a7f2cf43ce0b850754c1c128bcd5e1fa9b885318fb52ea3ba574a376349faba87963f",
+    "linkedId": "S002"
+  }
+]

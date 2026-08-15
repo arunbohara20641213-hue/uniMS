@@ -1,0 +1,43 @@
+# --- C++ / CMake build output ---
+build/
+cmake-build-*/
+CMakeFiles/
+Debug/
+Release/
+out/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+CMakeUserPresets.json
+
+# --- Next.js build output ---
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# --- Node.js dependencies ---
+frontend/node_modules/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# --- IDE / editor files ---
+.vs/
+.idea/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# --- OS files ---
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,41 @@
+import { NextResponse, NextRequest } from "next/server";
+import { verifyToken, requireRole } from "@/lib/auth";
+import { getEnrollments, saveEnrollments, getStudents, saveStudents, getCourses, saveCourses, generateEnrollmentId } from "@/lib/data";
+import { EnrollmentStatus } from "@/lib/types";
+
+async function getUser(req: NextRequest) {
+  const token = req.cookies.get("session")?.value;
+  if (!token) return null;
+  return verifyToken(token);
+}
+
+export async function GET() {
+  return NextResponse.json(await getEnrollments());
+}
+
+export async function POST(req: NextRequest) {
+  const user = await getUser(req);
+  if (!requireRole(user, ["Admin"]))
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { studentId, courseCode, enrollmentDate } = await req.json();
+  const students = await getStudents();
+  const courses = await getCourses();
+  const s = students.find(x => x.id === studentId);
+  const c = courses.find(x => x.courseCode === courseCode);
+  if (!s || !c) return NextResponse.json({ error: "Student or course not found" }, { status: 404 });
+  if (c.enrolledStudents.length >= c.maxCapacity) return NextResponse.json({ error: "Course full" }, { status: 400 });
+  if (s.enrolledCourses.includes(courseCode)) return NextResponse.json({ error: "Already enrolled" }, { status: 400 });
+
+  const enrollmentId = generateEnrollmentId();
+  const enrollment = { enrollmentId, studentId, courseCode, enrollmentDate, grade: "", status: EnrollmentStatus.Active };
+  let enrollments = await getEnrollments();
+  enrollments.push(enrollment);
+
+  c.enrolledStudents.push(studentId);
+  s.enrolledCourses.push(courseCode);
+
+  await saveEnrollments(enrollments);
+  await saveCourses(courses);
+  await saveStudents(students);
+  return NextResponse.json(enrollment, { status: 201 });
+}

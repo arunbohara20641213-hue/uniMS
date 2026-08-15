@@ -1,0 +1,15 @@
+[
+  {
+    "id": "1",
+    "name": "Arun Bohara",
+    "phone": "9764417740",
+    "email": "arunfonji@gmail.com",
+    "address": "Dhangadhi",
+    "dateOfBirth": "2007-03-27",
+    "rollNumber": "6",
+    "department": "CSIT",
+    "semester": 2,
+    "enrolledCourses": [],
+    "cgpa": 0
+  }
+]
