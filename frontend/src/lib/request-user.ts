@@ -1,0 +1,25 @@
+import type { NextRequest } from "next/server";
+import { getUsers } from "./data";
+import { verifyToken } from "./auth";
+import type { RequestUser } from "./qr-attendance-permissions";
+
+export { canManageCourse, hasRole } from "./qr-attendance-permissions";
+export type { RequestUser } from "./qr-attendance-permissions";
+
+export async function getRequestUser(req: NextRequest): Promise<RequestUser | null> {
+  const token = req.cookies.get("session")?.value;
+  if (!token) return null;
+
+  const payload = await verifyToken(token);
+  if (!payload) return null;
+
+  const user = (await getUsers()).find((candidate) => candidate.id === payload.id);
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    name: user.name,
+    role: user.role,
+    linkedId: user.linkedId,
+  };
+}

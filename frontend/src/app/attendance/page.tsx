@@ -17,6 +17,11 @@ export default function AttendancePage() {
           <span className="eyebrow">Student Records</span>
           <h1>Attendance Records</h1>
         </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/attendance/scan" className="btn btn-primary">Scan QR</Link>
+          <Link href="/attendance/history" className="btn btn-ghost">My QR history</Link>
+          <Link href="/attendance/sessions" className="btn btn-ghost">Manage QR sessions</Link>
+        </div>
       </div>
       <div className="table-wrap">
         <table className="data-table">
