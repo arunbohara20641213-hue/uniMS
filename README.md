@@ -62,6 +62,7 @@ The applications model similar university entities, but **do not currently share
 - View and maintain gradebooks, attendance, and student fee accounts
 - Create short-lived QR attendance sessions, scan check-ins, and view attendance reports
 - Generate weekly timetables with faculty availability, classroom allocation, and conflict detection
+- Schedule examinations with room/invigilator allocation, conflict detection, and course announcements
 - Next.js App Router API endpoints for the web application
 - Signed session cookies and password verification
 - Responsive tables, search, detail pages, and create forms
@@ -90,6 +91,7 @@ The applications model similar university entities, but **do not currently share
 | Grades | Grade components, scores, final grades, GPA points |
 | Attendance | Dated manual records plus expiring QR sessions, duplicate-safe check-ins, history, and reports |
 | Timetable | [Weekly generation](docs/features/timetable-generation.md), faculty availability, classroom allocation, and role-specific views |
+| Examinations | Course exams, rooms, invigilators, conflict checks, and student announcements |
 | Fees | Charges, payment history, balance due |
 | Reports | System counts and detailed entity listings |
 
@@ -196,7 +198,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. Frontend tests cover password/session behavior, QR attendance token and PostgreSQL persistence behavior, and timetable conflict detection, generation, and JSON persistence. GitHub Actions runs the available test/build checks on pushes and pull requests.
+The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. Frontend tests cover password/session behavior, QR attendance token and PostgreSQL persistence behavior, timetable conflict detection, generation, and JSON persistence, plus exam date, time, resource, and student conflict validation. GitHub Actions runs the available test/build checks on pushes and pull requests.
 
 ## How it is organized
 
@@ -215,7 +217,7 @@ The current C++ test target covers course enrollment capacity, duplicate enrollm
 │   └── images/              # README screenshots and animated tour
 ├── .github/workflows/       # CI build and test workflow
 └── frontend/
-    ├── data/                # JSON data used by Atrium, including weekly schedules
+    ├── data/                # JSON data used by Atrium, including schedules and exams
     └── src/
         ├── app/             # Pages and API routes
         ├── lib/             # Domain types, auth, and JSON access helpers
@@ -241,7 +243,7 @@ flowchart LR
     Web -. separate store .- Console
 ```
 
-The `database/schema.sql` file remains reference-only. QR attendance is the first additive PostgreSQL-backed Atrium feature; its setup and migration are documented in [QR-based attendance](docs/features/qr-attendance.md). Timetables use the existing JSON store; see [Timetable generation](docs/features/timetable-generation.md) for generation rules, access scopes, and persistence details. Other Atrium records and the C++ application continue using their existing JSON and CSV stores.
+The `database/schema.sql` file remains reference-only. QR attendance is the first additive PostgreSQL-backed Atrium feature; its setup and migration are documented in [QR-based attendance](docs/features/qr-attendance.md). Timetables and examinations use the existing JSON store; see [Timetable generation](docs/features/timetable-generation.md) and [Examination scheduling](docs/features/exam-scheduling.md) for their rules, access scopes, and persistence details. Other Atrium records and the C++ application continue using their existing JSON and CSV stores.
 
 ### Enable QR attendance
 

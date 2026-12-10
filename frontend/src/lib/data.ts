@@ -5,6 +5,7 @@ import type {
   Student, Faculty, Course, Enrollment, Department,
   GradeBook, Attendance, Fees, User,
   FacultyAvailability, TimetableSlot, TimetableStore,
+  Exam,
 } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -94,6 +95,10 @@ export async function saveTimetable(timetable: TimetableStore): Promise<void> {
   await fs.writeFile(temporary, JSON.stringify(timetable, null, 2), "utf-8");
   await fs.rename(temporary, target);
 }
+
+// Examinations
+export async function getExams() { return readJson<Exam>("exams.json"); }
+export async function saveExams(exams: Exam[]) { return writeJson("exams.json", exams); }
 
 // Generate IDs
 export function generateEnrollmentId(): string {
