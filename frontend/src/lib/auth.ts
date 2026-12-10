@@ -1,7 +1,12 @@
-const SECRET = process.env.AUTH_SECRET || "atrium-dev-secret-change-in-production";
 const encoder = new TextEncoder();
+const PBKDF2_ITERATIONS = 310000;
+const LEGACY_PASSWORD_SALT = "atrium-pwd-salt";
 
 async function key(): Promise<CryptoKey> {
+  const SECRET = process.env.AUTH_SECRET;
+  if (!SECRET) {
+    throw new Error("AUTH_SECRET is required");
+  }
   const hash = await crypto.subtle.digest("SHA-256", encoder.encode(SECRET));
   return crypto.subtle.importKey("raw", hash, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
@@ -25,14 +30,35 @@ export interface SessionPayload {
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  const salt = encoder.encode("atrium-pwd-salt");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 10000, hash: "SHA-512" }, key, 512);
-  return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-512" }, key, 512);
+  const hash = Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `pbkdf2-sha512$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${hash}`;
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return (await hashPassword(password)) === hash;
+  if (hash.startsWith("pbkdf2-sha512$")) {
+    const [, iterationsText, saltText, expectedHash] = hash.split("$");
+    const iterations = Number(iterationsText);
+    if (!Number.isSafeInteger(iterations) || iterations < 1) return false;
+    const saltBuffer = fromBase64(saltText);
+    const salt = new Uint8Array(saltBuffer);
+    const key = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-512" }, key, 512);
+    const actualHash = Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    return actualHash === expectedHash;
+  }
+
+  const legacySalt = encoder.encode(LEGACY_PASSWORD_SALT);
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: legacySalt, iterations: 10000, hash: "SHA-512" }, key, 512);
+  const legacyHash = Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return legacyHash === hash;
+}
+
+export function isPasswordHashCurrent(hash: string): boolean {
+  return hash.startsWith("pbkdf2-sha512$");
 }
 
 export async function signToken(payload: Omit<SessionPayload, "exp">): Promise<string> {

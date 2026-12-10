@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUsers, saveUsers } from "@/lib/data";
-import { verifyPassword, signToken, hashPassword } from "@/lib/auth";
+import { verifyPassword, signToken, hashPassword, isPasswordHashCurrent } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,18 +9,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Email and password required" }, { status: 400 });
     }
 
-    let users = await getUsers();
-    if (users.length === 0) {
-      const adminHash = await hashPassword("admin123");
-      users = [
-        { id: "admin-001", name: "Admin", email: "admin", role: "Admin" as const, passwordHash: adminHash, linkedId: "" },
-      ];
-      await saveUsers(users);
-    }
+    const users = await getUsers();
 
     const user = users.find((u) => u.email === email);
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    }
+
+    if (!isPasswordHashCurrent(user.passwordHash)) {
+      user.passwordHash = await hashPassword(password);
+      await saveUsers(users);
     }
 
     const token = await signToken({ id: user.id, name: user.name, role: user.role });
@@ -28,6 +26,7 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ success: true, user: { id: user.id, name: user.name, role: user.role } });
     res.cookies.set("session", token, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24,

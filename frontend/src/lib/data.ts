@@ -16,7 +16,10 @@ async function readJson<T>(file: string): Promise<T[]> {
 
 async function writeJson<T>(file: string, data: T[]): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(path.join(DATA_DIR, file), JSON.stringify(data, null, 2), "utf-8");
+  const target = path.join(DATA_DIR, file);
+  const temporary = `${target}.${process.pid}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify(data, null, 2), "utf-8");
+  await fs.rename(temporary, target);
 }
 
 // Students

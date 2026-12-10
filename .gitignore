@@ -1,5 +1,6 @@
 # --- C++ / CMake build output ---
 build/
+build-*/
 cmake-build-*/
 CMakeFiles/
 Debug/
@@ -22,12 +23,15 @@ CMakeUserPresets.json
 frontend/.next/
 frontend/out/
 frontend/build/
+frontend/*.tsbuildinfo
 
 # --- Node.js dependencies ---
 frontend/node_modules/
 frontend/npm-debug.log*
 frontend/yarn-debug.log*
 frontend/yarn-error.log*
+frontend/.env
+frontend/.env.local
 
 # --- IDE / editor files ---
 .vs/

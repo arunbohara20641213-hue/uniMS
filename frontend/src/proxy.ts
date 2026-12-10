@@ -4,7 +4,7 @@ import { verifyToken } from "@/lib/auth";
 
 const publicRoutes = ["/login"];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (publicRoutes.some((p) => pathname.startsWith(p))) {
