@@ -2,7 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import type {
   Student, Faculty, Course, Enrollment, Department,
-  GradeBook, Attendance, Fees, User,
+  GradeBook, Attendance, Fees, User, Exam,
 } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -57,6 +57,10 @@ export async function saveFees(f: Fees[]) { return writeJson("fees.json", f); }
 // Users
 export async function getUsers() { return readJson<User>("users.json"); }
 export async function saveUsers(u: User[]) { return writeJson("users.json", u); }
+
+// Examinations
+export async function getExams() { return readJson<Exam>("exams.json"); }
+export async function saveExams(exams: Exam[]) { return writeJson("exams.json", exams); }
 
 // Generate IDs
 export function generateEnrollmentId(): string {

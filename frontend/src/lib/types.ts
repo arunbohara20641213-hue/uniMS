@@ -33,6 +33,19 @@ export interface Course {
   enrolledStudents: string[];
 }
 
+export interface Exam {
+  examId: string;
+  courseCode: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  invigilatorIds: string[];
+  announcement: string;
+  createdByUserId: string;
+  createdAt: string;
+}
+
 export enum EnrollmentStatus { Active, Dropped, Completed }
 
 export interface Enrollment {
