@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
-import { generateEnrollmentId, getCourses, getEnrollments, getStudents, saveEnrollments } from "@/lib/data";
+import { generateEnrollmentId, getCourses, getEnrollments, getStudents, getTimetable, saveEnrollments } from "@/lib/data";
 import { verifyToken } from "@/lib/auth";
 import { EnrollmentStatus, type Course, type Enrollment, type Student } from "@/lib/types";
 
@@ -9,6 +9,7 @@ vi.mock("@/lib/data", () => ({
   getCourses: vi.fn(),
   getEnrollments: vi.fn(),
   getStudents: vi.fn(),
+  getTimetable: vi.fn(),
   saveCourses: vi.fn(),
   saveEnrollments: vi.fn(),
   saveStudents: vi.fn(),
@@ -67,6 +68,7 @@ describe("enrollment prerequisite enforcement", () => {
     vi.mocked(getStudents).mockResolvedValue([{ ...student, enrolledCourses: [] }]);
     vi.mocked(getCourses).mockResolvedValue([{ ...targetCourse, enrolledStudents: [] }]);
     vi.mocked(getEnrollments).mockResolvedValue(previousEnrollments.map((enrollment) => ({ ...enrollment })));
+    vi.mocked(getTimetable).mockResolvedValue({ availability: [], slots: [] });
     vi.mocked(generateEnrollmentId).mockReturnValue("new-enrollment");
   });
 
