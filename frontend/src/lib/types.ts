@@ -31,6 +31,8 @@ export interface Course {
   instructorId: string;
   maxCapacity: number;
   enrolledStudents: string[];
+  prerequisites?: string[];
+  prerequisiteRule?: "all" | "any";
 }
 
 export enum EnrollmentStatus { Active, Dropped, Completed }

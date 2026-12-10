@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
 import { getCourses, saveCourses, getDepartments, saveDepartments, getEnrollments, saveEnrollments, getStudents, saveStudents } from "@/lib/data";
+import { validateCoursePrerequisites } from "@/lib/course-prerequisites";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -21,11 +22,39 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
   if (!requireRole(user, ["Admin"]))
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { code } = await params;
-  const body = await req.json();
+  const parsed: unknown = await req.json();
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return NextResponse.json({ error: "A valid course update is required." }, { status: 400 });
+  }
+  const body = parsed as Record<string, unknown>;
   const list = await getCourses();
   const idx = list.findIndex(x => x.courseCode === code);
   if (idx === -1) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  list[idx] = { ...list[idx], ...body, courseCode: code };
+  const current = list[idx];
+  if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const updatesPrerequisites = "prerequisites" in body || "prerequisiteRule" in body;
+  let prerequisiteValues: { prerequisites: string[]; rule: "all" | "any" } | null = null;
+  if (updatesPrerequisites) {
+    const validation = validateCoursePrerequisites(
+      code,
+      body.prerequisites === undefined ? current.prerequisites ?? [] : body.prerequisites,
+      body.prerequisiteRule === undefined ? current.prerequisiteRule ?? "all" : body.prerequisiteRule,
+      list,
+      code,
+    );
+    if (validation.errors.length > 0) {
+      return NextResponse.json({ error: validation.errors.join(" "), errors: validation.errors }, { status: 400 });
+    }
+    prerequisiteValues = { prerequisites: validation.prerequisites, rule: validation.rule };
+  }
+  list[idx] = {
+    ...current,
+    ...body,
+    courseCode: code,
+    ...(prerequisiteValues
+      ? { prerequisites: prerequisiteValues.prerequisites, prerequisiteRule: prerequisiteValues.rule }
+      : {}),
+  };
   await saveCourses(list);
   return NextResponse.json(list[idx]);
 }
