@@ -48,7 +48,7 @@ UniMS is a university management system with two standalone applications:
 | Application | What it does | Persistence |
 |---|---|---|
 | **C++ console app** | Menu-driven management for people, academics, grades, attendance, fees, and reports | CSV files in `data/` |
-| **Atrium web app** | Browser dashboards and CRUD pages for Admin, Faculty, and Student roles | JSON files in `frontend/data/` |
+| **Atrium web app** | Browser dashboards and CRUD pages for Admin, Faculty, and Student roles | JSON files in `frontend/data/`; PostgreSQL for QR attendance sessions |
 
 The applications model similar university entities, but **do not currently share a database, API, or synchronized data**. This repository is a learning/prototype project; see [Data and security notes](#data-and-security-notes) before using it with real institutional records.
 
@@ -60,6 +60,7 @@ The applications model similar university entities, but **do not currently share
 - Role-aware dashboards for administrators, faculty, and students
 - Manage students, faculty, departments, courses, and enrollments
 - View and maintain gradebooks, attendance, and student fee accounts
+- Create short-lived QR attendance sessions, scan check-ins, and view attendance reports
 - Next.js App Router API endpoints for the web application
 - Signed session cookies and password verification
 - Responsive tables, search, detail pages, and create forms
@@ -86,7 +87,7 @@ The applications model similar university entities, but **do not currently share
 | People | Student and faculty records, search, profile details |
 | Academics | Departments, courses, enrollment, capacity checks |
 | Grades | Grade components, scores, final grades, GPA points |
-| Attendance | Dated attendance records and percentage summaries |
+| Attendance | Dated manual records plus expiring QR sessions, duplicate-safe check-ins, history, and reports |
 | Fees | Charges, payment history, balance due |
 | Reports | System counts and detailed entity listings |
 
@@ -193,7 +194,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. The frontend test suite covers password hashing and signed-session verification. GitHub Actions runs the available test/build checks on pushes and pull requests.
+The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. Frontend tests cover password/session behavior and QR attendance token and PostgreSQL persistence behavior. GitHub Actions runs the available test/build checks on pushes and pull requests.
 
 ## How it is organized
 
@@ -205,8 +206,10 @@ The current C++ test target covers course enrollment capacity, duplicate enrollm
 ├── tests/                   # CTest domain smoke tests
 ├── data/                    # CSV files created/used by the C++ app
 ├── database/
+│   ├── migrations/          # Additive QR attendance migration
 │   └── schema.sql           # Reference schema; not connected to either app
 ├── docs/
+│   ├── features/            # Feature architecture and setup guides
 │   └── images/              # README screenshots and animated tour
 ├── .github/workflows/       # CI build and test workflow
 └── frontend/
@@ -225,6 +228,7 @@ flowchart LR
         Browser[Browser UI] --> Routes[App pages and API routes]
         Routes --> Auth[Session and role checks]
         Routes --> Json[(frontend/data/*.json)]
+        QR[QR attendance APIs] --> Pg[(PostgreSQL QR tables)]
     end
 
     subgraph Console["UniversityMS · C++17"]
@@ -235,16 +239,27 @@ flowchart LR
     Web -. separate store .- Console
 ```
 
-The `database/schema.sql` file is a reference for a possible future relational model. It is not a migration and is not used by the current applications.
+The `database/schema.sql` file remains reference-only. QR attendance is the first additive PostgreSQL-backed Atrium feature; its setup and migration are documented in [QR-based attendance](docs/features/qr-attendance.md). Other Atrium records and the C++ application continue using their existing JSON and CSV stores.
+
+### Enable QR attendance
+
+QR attendance requires PostgreSQL; it does not change the setup for the existing JSON-backed workflows. From the repository root, apply the additive migration using your PostgreSQL connection string:
+
+```powershell
+$databaseUrl = "postgresql://USER:PASSWORD@localhost:5432/unims"
+psql $databaseUrl -f database/migrations/001_qr_attendance.sql
+```
+
+Then set the same `DATABASE_URL` in `frontend/.env.local`. The full setup, roles, session behavior, and test instructions are in [docs/features/qr-attendance.md](docs/features/qr-attendance.md). Without the database configuration, QR endpoints report that the feature is unavailable while legacy attendance remains usable.
 
 ## Data and security notes
 
-- **Separate stores:** the C++ app uses CSV and Atrium uses JSON. Changes in one application do not appear in the other.
+- **Separate stores:** the C++ app uses CSV, most Atrium data uses JSON, and QR attendance uses its own PostgreSQL tables. These stores are not synchronized.
 - **Prototype persistence:** JSON/CSV files are suitable for local learning and demos, not concurrent multi-instance production use or as a substitute for database backups.
 - **Authentication secret:** `AUTH_SECRET` is required. Keep `.env.local` private; never commit a real secret.
 - **Demo users:** sample credentials are public and must not be used for real accounts.
 - **Password hashes:** new hashes use per-password random salts; legacy seeded hashes are upgraded at login.
-- **Database schema:** the SQL file is illustrative only; it is not wired into the runtime and does not migrate existing data.
+- **Database migration:** QR attendance requires its documented PostgreSQL migration; it does not migrate or replace existing JSON/CSV data.
 - **No license file:** no open-source license is currently specified. Ask the maintainers before reusing or redistributing the project.
 
 ## Contributing
