@@ -60,6 +60,7 @@ The applications model similar university entities, but **do not currently share
 - Role-aware dashboards for administrators, faculty, and students
 - Manage students, faculty, departments, courses, and enrollments
 - View and maintain gradebooks, attendance, and student fee accounts
+- View semester-grouped academic transcripts with credit-weighted GPA and downloadable PDFs
 - Next.js App Router API endpoints for the web application
 - Signed session cookies and password verification
 - Responsive tables, search, detail pages, and create forms
@@ -85,7 +86,7 @@ The applications model similar university entities, but **do not currently share
 |---|---|
 | People | Student and faculty records, search, profile details |
 | Academics | Departments, courses, enrollment, capacity checks |
-| Grades | Grade components, scores, final grades, GPA points |
+| Grades | Grade components, scores, final grades, GPA points, downloadable transcripts |
 | Attendance | Dated attendance records and percentage summaries |
 | Fees | Charges, payment history, balance due |
 | Reports | System counts and detailed entity listings |
@@ -193,7 +194,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. The frontend test suite covers password hashing and signed-session verification. GitHub Actions runs the available test/build checks on pushes and pull requests.
+The current C++ test target covers course enrollment capacity, duplicate enrollment, and dropping a student. The frontend test suite covers password/session behavior and transcript calculations/PDF output. GitHub Actions runs the available test/build checks on pushes and pull requests.
 
 ## How it is organized
 
@@ -207,6 +208,7 @@ The current C++ test target covers course enrollment capacity, duplicate enrollm
 ├── database/
 │   └── schema.sql           # Reference schema; not connected to either app
 ├── docs/
+│   ├── features/            # Feature architecture and setup guides
 │   └── images/              # README screenshots and animated tour
 ├── .github/workflows/       # CI build and test workflow
 └── frontend/
@@ -235,7 +237,7 @@ flowchart LR
     Web -. separate store .- Console
 ```
 
-The `database/schema.sql` file is a reference for a possible future relational model. It is not a migration and is not used by the current applications.
+The `database/schema.sql` file is a reference for a possible future relational model. It is not a migration and is not used by the current applications. See [Transcript PDF generation](docs/features/transcript-pdf.md) for calculation rules and protected downloads.
 
 ## Data and security notes
 

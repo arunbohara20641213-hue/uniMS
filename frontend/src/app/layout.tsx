@@ -11,6 +11,7 @@ const allLinks = [
   { href: "/departments", label: "Departments", roles: ["Admin", "Faculty"] },
   { href: "/enrollments", label: "Enrollments", roles: ["Admin", "Faculty"] },
   { href: "/gradebooks", label: "GradeBooks", roles: ["Admin", "Faculty", "Student"] },
+  { href: "/transcript", label: "Transcript", roles: ["Admin", "Student"] },
   { href: "/attendance", label: "Attendance", roles: ["Admin", "Faculty", "Student"] },
   { href: "/fees", label: "Fees", roles: ["Admin", "Student"] },
 ];
