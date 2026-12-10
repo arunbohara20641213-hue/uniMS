@@ -1,7 +1,8 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
-import { getEnrollments, saveEnrollments, getStudents, saveStudents, getCourses, saveCourses, generateEnrollmentId } from "@/lib/data";
+import { getEnrollments, saveEnrollments, getStudents, saveStudents, getCourses, saveCourses, generateEnrollmentId, getTimetable } from "@/lib/data";
 import { EnrollmentStatus } from "@/lib/types";
+import { getTimetableConflicts } from "@/lib/timetable";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -29,6 +30,18 @@ export async function POST(req: NextRequest) {
   const enrollmentId = generateEnrollmentId();
   const enrollment = { enrollmentId, studentId, courseCode, enrollmentDate, grade: "", status: EnrollmentStatus.Active };
   let enrollments = await getEnrollments();
+  const timetable = await getTimetable();
+  const courseSlots = timetable.slots.filter((slot) => slot.courseCode === courseCode);
+  for (const slot of courseSlots) {
+    const conflicts = getTimetableConflicts(
+      slot,
+      timetable.slots.filter((scheduled) => scheduled.courseCode !== courseCode),
+      [...enrollments, enrollment],
+    );
+    if (conflicts.includes("students")) {
+      return NextResponse.json({ error: "The student has a timetable overlap with another active course." }, { status: 409 });
+    }
+  }
   enrollments.push(enrollment);
 
   c.enrolledStudents.push(studentId);

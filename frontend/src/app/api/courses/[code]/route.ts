@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
-import { getCourses, saveCourses, getDepartments, saveDepartments, getEnrollments, saveEnrollments, getStudents, saveStudents } from "@/lib/data";
+import { getCourses, saveCourses, getDepartments, saveDepartments, getEnrollments, saveEnrollments, getStudents, saveStudents, getTimetable } from "@/lib/data";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -25,7 +25,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
   const list = await getCourses();
   const idx = list.findIndex(x => x.courseCode === code);
   if (idx === -1) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  list[idx] = { ...list[idx], ...body, courseCode: code };
+  const updatedCourse = { ...list[idx], ...body, courseCode: code };
+  const timetable = await getTimetable();
+  if (updatedCourse.instructorId !== list[idx].instructorId
+      && timetable.slots.some((slot) => slot.courseCode === code)) {
+    return NextResponse.json({ error: "Remove the course's timetable slots before changing its instructor." }, { status: 409 });
+  }
+  list[idx] = updatedCourse;
   await saveCourses(list);
   return NextResponse.json(list[idx]);
 }
@@ -38,6 +44,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   let list = await getCourses();
   const c = list.find(x => x.courseCode === code);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const timetable = await getTimetable();
+  if (timetable.slots.some((slot) => slot.courseCode === code)) {
+    return NextResponse.json({ error: "Remove the course's timetable slots before deleting it." }, { status: 409 });
+  }
 
   let depts = await getDepartments();
   const dept = depts.find(d => d.name === c.department);

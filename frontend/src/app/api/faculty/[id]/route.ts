@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
-import { getFaculty, saveFaculty, getDepartments, saveDepartments, getCourses, saveCourses } from "@/lib/data";
+import { getFaculty, saveFaculty, getDepartments, saveDepartments, getCourses, saveCourses, getTimetable, saveTimetable } from "@/lib/data";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -38,6 +38,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   let list = await getFaculty();
   const f = list.find(x => x.id === id);
   if (!f) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const timetable = await getTimetable();
+  if (timetable.slots.some((slot) => slot.facultyId === id)) {
+    return NextResponse.json({ error: "Remove this faculty member's timetable slots before deleting the record." }, { status: 409 });
+  }
 
   let depts = await getDepartments();
   const dept = depts.find(d => d.name === f.department);
@@ -46,6 +50,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   let courses = await getCourses();
   for (const c of courses) { if (c.instructorId === id) c.instructorId = ""; }
   await saveCourses(courses);
+  timetable.availability = timetable.availability.filter((entry) => entry.facultyId !== id);
+  await saveTimetable(timetable);
 
   list = list.filter(x => x.id !== id);
   await saveFaculty(list);
