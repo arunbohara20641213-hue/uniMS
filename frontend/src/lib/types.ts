@@ -148,6 +148,22 @@ export interface Fees {
   dueDate: string;
 }
 
+export type NotificationCategory = "announcement" | "attendance" | "exam" | "fee";
+
+export interface StudentNotification {
+  notificationId: string;
+  recipientId: string;
+  category: NotificationCategory;
+  title: string;
+  message: string;
+  courseCode: string | null;
+  eventDate: string | null;
+  referenceId: string | null;
+  createdByUserId: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
 export type UserRole = "Admin" | "Faculty" | "Student";
 
 export interface User {

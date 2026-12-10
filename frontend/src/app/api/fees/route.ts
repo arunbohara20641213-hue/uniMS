@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
 import { getFees, saveFees } from "@/lib/data";
+import { isValidNotificationDate, publishStudentNotifications } from "@/lib/notifications";
+import { totalDue } from "@/lib/fee-calculations";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -14,7 +16,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const user = await getUser(req);
-  if (!requireRole(user, ["Admin"]))
+  if (!user || !requireRole(user, ["Admin"]))
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { studentId, type, amount, dueDate } = await req.json();
   const list = await getFees();
@@ -30,5 +32,17 @@ export async function POST(req: NextRequest) {
   else fee.structure.otherFees += amount;
   if (dueDate) fee.dueDate = dueDate;
   await saveFees(list);
+  const totalPaid = fee.payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const balance = totalDue(fee.structure) - totalPaid;
+  if (typeof dueDate === "string" && isValidNotificationDate(dueDate) && balance > 0) {
+    await publishStudentNotifications([studentId], {
+      category: "fee",
+      title: "Fee due reminder",
+      message: `A fee balance of ${balance.toFixed(2)} is due by ${dueDate}. Review your fee account.`,
+      createdByUserId: user.id,
+      eventDate: dueDate,
+      referenceId: studentId,
+    });
+  }
   return NextResponse.json(fee, { status: 201 });
 }
