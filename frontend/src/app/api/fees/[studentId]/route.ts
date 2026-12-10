@@ -1,15 +1,12 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
 import { getFees, saveFees } from "@/lib/data";
+import { totalDue } from "@/lib/fee-calculations";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
   if (!token) return null;
   return verifyToken(token);
-}
-
-function totalDue(s: { tuitionFee: number; labFee: number; libraryFee: number; sportsFee: number; otherFees: number }) {
-  return s.tuitionFee + s.labFee + s.libraryFee + s.sportsFee + s.otherFees;
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ studentId: string }> }) {

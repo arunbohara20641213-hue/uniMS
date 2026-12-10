@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from "next/server";
 import { verifyToken, requireRole } from "@/lib/auth";
-import { getAttendanceRecords, saveAttendanceRecords } from "@/lib/data";
+import { getAttendanceRecords, getEnrollments, saveAttendanceRecords } from "@/lib/data";
+import { publishStudentNotifications } from "@/lib/notifications";
+import { AttendanceStatus } from "@/lib/types";
 
 async function getUser(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
@@ -27,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ enrollm
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ enrollmentId: string }> }) {
   const user = await getUser(req);
-  if (!requireRole(user, ["Admin", "Faculty"]))
+  if (!user || !requireRole(user, ["Admin", "Faculty"]))
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { enrollmentId } = await params;
   const body = await req.json();
@@ -35,12 +37,30 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ enro
   const att = list.find(a => a.enrollmentId === enrollmentId);
   if (!att) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  let newAbsenceRecorded: string | null = null;
   if (body.action === "updateStatus") {
     const rec = att.records.find(r => r.date === body.date);
     if (!rec) return NextResponse.json({ error: "Record not found" }, { status: 404 });
+    const previousStatus = rec.status;
     rec.status = body.status;
+    if (previousStatus !== AttendanceStatus.Absent && body.status === AttendanceStatus.Absent) {
+      newAbsenceRecorded = rec.date;
+    }
   }
 
   await saveAttendanceRecords(list);
+  if (newAbsenceRecorded) {
+    const enrollment = (await getEnrollments()).find((record) => record.enrollmentId === enrollmentId);
+    if (enrollment) {
+      await publishStudentNotifications([enrollment.studentId], {
+        category: "attendance",
+        title: "Absence recorded",
+        message: `An absence was recorded on ${newAbsenceRecorded}. Review the attendance record if you think this is incorrect.`,
+        createdByUserId: user.id,
+        courseCode: enrollment.courseCode,
+        referenceId: enrollmentId,
+      });
+    }
+  }
   return NextResponse.json(att);
 }
