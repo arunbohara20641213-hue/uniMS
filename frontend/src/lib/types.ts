@@ -31,6 +31,8 @@ export interface Course {
   instructorId: string;
   maxCapacity: number;
   enrolledStudents: string[];
+  prerequisites?: string[];
+  prerequisiteRule?: "all" | "any";
 }
 
 export const TIMETABLE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
