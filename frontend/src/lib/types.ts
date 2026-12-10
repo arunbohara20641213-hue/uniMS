@@ -33,6 +33,32 @@ export interface Course {
   enrolledStudents: string[];
 }
 
+export const TIMETABLE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+export type TimetableDay = typeof TIMETABLE_DAYS[number];
+
+export interface FacultyAvailability {
+  availabilityId: string;
+  facultyId: string;
+  day: TimetableDay;
+  startTime: string;
+  endTime: string;
+}
+
+export interface TimetableSlot {
+  slotId: string;
+  courseCode: string;
+  facultyId: string;
+  day: TimetableDay;
+  startTime: string;
+  endTime: string;
+  room: string;
+}
+
+export interface TimetableStore {
+  availability: FacultyAvailability[];
+  slots: TimetableSlot[];
+}
+
 export enum EnrollmentStatus { Active, Dropped, Completed }
 
 export interface Enrollment {

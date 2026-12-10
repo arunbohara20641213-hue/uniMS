@@ -1,8 +1,10 @@
 import { promises as fs } from "fs";
+import { randomUUID } from "node:crypto";
 import path from "path";
 import type {
   Student, Faculty, Course, Enrollment, Department,
   GradeBook, Attendance, Fees, User,
+  FacultyAvailability, TimetableSlot, TimetableStore,
 } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -57,6 +59,41 @@ export async function saveFees(f: Fees[]) { return writeJson("fees.json", f); }
 // Users
 export async function getUsers() { return readJson<User>("users.json"); }
 export async function saveUsers(u: User[]) { return writeJson("users.json", u); }
+
+export async function getTimetable(): Promise<TimetableStore> {
+  const file = path.join(process.cwd(), "data", "timetable.json");
+  let raw: string;
+  try {
+    raw = await fs.readFile(file, "utf-8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return { availability: [], slots: [] };
+    }
+    throw error;
+  }
+
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Timetable data must be a JSON object.");
+  }
+  const timetable = parsed as { availability?: unknown; slots?: unknown };
+  if (!Array.isArray(timetable.availability) || !Array.isArray(timetable.slots)) {
+    throw new Error("Timetable data must include availability and slots arrays.");
+  }
+  return {
+    availability: timetable.availability as FacultyAvailability[],
+    slots: timetable.slots as TimetableSlot[],
+  };
+}
+
+export async function saveTimetable(timetable: TimetableStore): Promise<void> {
+  const directory = path.join(process.cwd(), "data");
+  await fs.mkdir(directory, { recursive: true });
+  const target = path.join(directory, "timetable.json");
+  const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify(timetable, null, 2), "utf-8");
+  await fs.rename(temporary, target);
+}
 
 // Generate IDs
 export function generateEnrollmentId(): string {
